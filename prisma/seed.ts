@@ -1,8 +1,7 @@
 // Seeds structure only (homepage sections, categories, default permissions). No fake products, prices or analytics.
-import { PrismaClient } from '@prisma/client'
+import { db } from '../src/lib/db'
 import { DEFAULTS } from '../src/lib/permissions'
 
-const db = new PrismaClient()
 async function main() {
   for (const role of ['ADMIN', 'STAFF'] as const)
     for (const permission of DEFAULTS[role]) await db.rolePermission.upsert({ where: { role_permission: { role, permission } }, update: {}, create: { role, permission } })
