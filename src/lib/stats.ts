@@ -1,4 +1,7 @@
-import { db } from './db'
+import { Prisma } from '@prisma/client'
+import { db, dbSchema } from './db'
+
+const T = (name: string) => Prisma.raw(`"${dbSchema}"."${name}"`)
 
 export type Range = { from: Date; to: Date; key: string }
 export function parseRange(sp: { range?: string; from?: string; to?: string }): Range {
@@ -29,9 +32,9 @@ export async function getStats(r: Range) {
     db.pageView.groupBy({ by: ['device'], where: { createdAt: range }, _count: { _all: true } }),
     db.$queryRaw<{ d: Date; views: bigint; visitors: bigint; pv: bigint }[]>`
       SELECT date_trunc('day', "createdAt") AS d, COUNT(*) AS views, COUNT(DISTINCT "visitorId") AS visitors, COUNT(*) FILTER (WHERE "productId" IS NOT NULL) AS pv
-      FROM "PageView" WHERE "createdAt" >= ${r.from} AND "createdAt" < ${r.to} GROUP BY 1 ORDER BY 1`,
+      FROM ${T('PageView')} WHERE "createdAt" >= ${r.from} AND "createdAt" < ${r.to} GROUP BY 1 ORDER BY 1`,
     db.$queryRaw<{ d: Date; clicks: bigint }[]>`
-      SELECT date_trunc('day', "createdAt") AS d, COUNT(*) AS clicks FROM "ClickEvent" WHERE "createdAt" >= ${r.from} AND "createdAt" < ${r.to} GROUP BY 1 ORDER BY 1`,
+      SELECT date_trunc('day', "createdAt") AS d, COUNT(*) AS clicks FROM ${T('ClickEvent')} WHERE "createdAt" >= ${r.from} AND "createdAt" < ${r.to} GROUP BY 1 ORDER BY 1`,
   ])
   const ids = [...new Set([...topViewed.map(x => x.productId!), ...topClicked.map(x => x.productId)])]
   const names = new Map((await db.product.findMany({ where: { id: { in: ids } }, select: { id: true, title: true, slug: true, category: { select: { name: true } } } })).map(p => [p.id, p]))
