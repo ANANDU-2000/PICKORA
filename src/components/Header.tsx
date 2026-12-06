@@ -10,11 +10,11 @@ export function Header({ links }: { links: { label: string; href: string }[] }) 
     <header className="sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
         <button className="-ml-2 grid h-11 w-11 place-items-center lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <CloseIcon /> : <MenuIcon />}</button>
-        <Link href="/" aria-label="Pickora home"><Logo /></Link>
-        <nav className="ml-6 hidden gap-6 text-sm font-medium lg:flex" aria-label="Main">
-          {links.map(l => <Link key={l.href + l.label} href={l.href} className="hover:underline underline-offset-4">{l.label}</Link>)}
+        <Link href="/" aria-label="Pickora home" className="shrink-0"><Logo /></Link>
+        <nav className="ml-4 hidden gap-5 text-sm font-medium lg:flex" aria-label="Main">
+          {links.map(l => <Link key={l.href + l.label} href={l.href} className="whitespace-nowrap hover:underline underline-offset-4">{l.label}</Link>)}
         </nav>
-        <div className="ml-auto hidden w-full max-w-sm lg:block"><SearchBox /></div>
+        <div className="ml-auto hidden w-full max-w-xs lg:block"><SearchBox /></div>
       </div>
       {open && (
         <div className="border-t border-line bg-paper px-4 pb-6 pt-4 lg:hidden">
