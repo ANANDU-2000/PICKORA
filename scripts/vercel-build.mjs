@@ -1,16 +1,22 @@
 import { execSync } from 'node:child_process'
 
-const env = { ...process.env }
-const url = env.DATABASE_URL
-if (url && !url.includes('localhost') && !url.includes('127.0.0.1') && !url.includes('schema=')) {
-  env.DATABASE_URL = url + (url.includes('?') ? '&' : '?') + 'schema=pickora'
+const withSchema = (url) => {
+  if (!url) return url
+  if (!url.includes('localhost') && !url.includes('127.0.0.1') && !url.includes('schema=')) {
+    return url + (url.includes('?') ? '&' : '?') + 'schema=pickora'
+  }
+  return url
 }
 
-for (const cmd of [
-  'npx prisma generate',
-  'npx prisma migrate deploy',
-  'npx tsx prisma/seed.ts',
-  'npx next build',
-]) {
-  execSync(cmd, { env, stdio: 'inherit' })
+const env = { ...process.env }
+env.DATABASE_URL = withSchema(env.DATABASE_URL)
+
+const migrateEnv = {
+  ...env,
+  DATABASE_URL: withSchema(env.DATABASE_URL_UNPOOLED || env.POSTGRES_URL_NON_POOLING || env.DATABASE_URL),
 }
+
+execSync('npx prisma generate', { env, stdio: 'inherit' })
+execSync('npx prisma migrate deploy', { env: migrateEnv, stdio: 'inherit' })
+execSync('npx tsx prisma/seed.ts', { env, stdio: 'inherit' })
+execSync('npx next build', { env, stdio: 'inherit' })
