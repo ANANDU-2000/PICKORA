@@ -7,7 +7,7 @@ import { rateLimit } from '@/lib/ratelimit'
 
 // TEMPORARY one-time owner bootstrap. Requires SETUP_TOKEN; refuses once any OWNER exists.
 export async function POST(req: NextRequest) {
-  const expected = process.env.SETUP_TOKEN
+  const expected = process.env.SETUP_TOKEN?.trim()
   if (!expected || expected.length < 24) return new NextResponse('Not found', { status: 404 })
   if (!rateLimit('setup', 5, 10 * 60_000)) return new NextResponse('Too many attempts', { status: 429 })
   let b: { token?: string; email?: string; name?: string; password?: string } = {}
