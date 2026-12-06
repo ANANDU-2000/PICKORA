@@ -1,0 +1,14 @@
+node_modules
+.next
+.env
+.env.local
+.env*.local
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+coverage
+playwright-report
+test-results
+.prisma-dev
+.pgdata
+*.log

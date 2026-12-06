@@ -1,0 +1,321 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  STAFF
+}
+
+enum ProductStatus {
+  DRAFT
+  PENDING
+  PUBLISHED
+  REJECTED
+  ARCHIVED
+}
+
+enum LinkStatus {
+  UNVERIFIED
+  ACTIVE
+  EXPIRED
+  BROKEN
+}
+
+enum ImportStatus {
+  PENDING
+  SUCCESS
+  PARTIAL
+  FAILED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         Role      @default(STAFF)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+  products     Product[]
+  auditLogs    AuditLog[]
+  campaigns    Campaign[]
+}
+
+// Configurable permissions per role (Owner always has everything)
+model RolePermission {
+  id         String @id @default(cuid())
+  role       Role
+  permission String
+  @@unique([role, permission])
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  imageUrl  String?
+  position  Int       @default(0)
+  enabled   Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  products  Product[]
+}
+
+model Product {
+  id              String        @id @default(cuid())
+  slug            String        @unique
+  title           String
+  description     String        @default("")
+  aiDescription   String?
+  specs           Json          @default("{}")
+  tags            String[]      @default([])
+  price           Decimal?      @db.Decimal(12, 2)
+  originalPrice   Decimal?      @db.Decimal(12, 2)
+  priceVerifiedAt DateTime?
+  currency        String        @default("INR")
+  marketplace     String
+  availability    String?
+  availabilityCheckedAt DateTime?
+  status          ProductStatus @default(DRAFT)
+  featured        Boolean       @default(false)
+  position        Int           @default(0)
+  publishAt       DateTime?
+  publishedAt     DateTime?
+  seoTitle        String?
+  seoDescription  String?
+  categoryId      String?
+  category        Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdById     String?
+  createdBy       User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  manualFields    String[]      @default([]) // fields edited by a human; imports must not overwrite
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+  images          ProductImage[]
+  links           AffiliateLink[]
+  clicks          ClickEvent[]
+  views           PageView[]
+  imports         ProductImport[]
+  collections     CollectionProduct[]
+  @@index([status, position])
+  @@index([categoryId])
+  @@index([featured])
+  @@index([publishedAt])
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String?
+  position  Int     @default(0)
+  source    String  @default("manual") // manual | extracted
+  createdAt DateTime @default(now())
+  @@index([productId, position])
+}
+
+model AffiliateLink {
+  id            String     @id @default(cuid())
+  productId     String
+  product       Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  marketplace   String
+  originalUrl   String
+  affiliateUrl  String
+  status        LinkStatus @default(UNVERIFIED)
+  lastVerifiedAt DateTime?
+  isPrimary     Boolean    @default(true)
+  campaignSource String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  clicks        ClickEvent[]
+  @@index([productId])
+}
+
+model Collection {
+  id        String    @id @default(cuid())
+  title     String
+  slug      String    @unique
+  subtitle  String?
+  imageUrl  String?
+  position  Int       @default(0)
+  enabled   Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  products  CollectionProduct[]
+}
+
+model CollectionProduct {
+  collectionId String
+  productId    String
+  position     Int        @default(0)
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  @@id([collectionId, productId])
+}
+
+// Homepage builder: ordered, toggleable sections with JSON config
+model HomeSection {
+  id        String   @id @default(cuid())
+  type      String   // hero | products | categories | collections | banner | social | newsletter
+  heading   String?
+  config    Json     @default("{}")
+  position  Int      @default(0)
+  visible   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([position])
+}
+
+model NavLink {
+  id       String  @id @default(cuid())
+  area     String  // header | footer | announcement
+  label    String
+  href     String
+  position Int     @default(0)
+  visible  Boolean @default(true)
+}
+
+model Campaign {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  source    String   @default("instagram") // utm_source
+  medium    String   @default("social")
+  active    Boolean  @default(true)
+  createdById String?
+  createdBy User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  clicks    ClickEvent[]
+  views     PageView[]
+}
+
+model ClickEvent {
+  id          String   @id @default(cuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  linkId      String?
+  link        AffiliateLink? @relation(fields: [linkId], references: [id], onDelete: SetNull)
+  campaignId  String?
+  campaign    Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  visitorId   String?
+  referrer    String?
+  source      String?  // direct | instagram | whatsapp | search | other
+  device      String?
+  browser     String?
+  country     String?
+  createdAt   DateTime @default(now())
+  @@index([productId, createdAt])
+  @@index([createdAt])
+  @@index([visitorId, productId, createdAt])
+}
+
+model PageView {
+  id         String   @id @default(cuid())
+  path       String
+  productId  String?
+  product    Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  campaignId String?
+  campaign   Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  visitorId  String
+  referrer   String?
+  source     String?
+  device     String?
+  browser    String?
+  country    String?
+  createdAt  DateTime @default(now())
+  @@index([createdAt])
+  @@index([productId, createdAt])
+  @@index([visitorId, createdAt])
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  name      String   // share | search | copy_link | ...
+  visitorId String?
+  data      Json     @default("{}")
+  createdAt DateTime @default(now())
+  @@index([name, createdAt])
+}
+
+model SocialAccount {
+  id          String   @id @default(cuid())
+  platform    String   // instagram | facebook | whatsapp
+  handle      String
+  url         String?
+  externalId  String?  // Meta page / IG business account id once connected
+  connected   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@unique([platform, handle])
+}
+
+model DMTemplate {
+  id        String   @id @default(cuid())
+  name      String
+  keywords  String[] @default([])
+  reply     String   // supports {product_url}
+  productId String?
+  enabled   Boolean  @default(true)
+  isWelcome Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model DMLog {
+  id         String   @id @default(cuid())
+  platform   String   @default("instagram")
+  senderId   String
+  incoming   String
+  matchedTemplateId String?
+  reply      String?
+  status     String   // sent | skipped | failed | not_configured
+  error      String?
+  createdAt  DateTime @default(now())
+  @@index([createdAt])
+}
+
+model ProductImport {
+  id           String       @id @default(cuid())
+  productId    String?
+  product      Product?     @relation(fields: [productId], references: [id], onDelete: SetNull)
+  sourceUrl    String
+  marketplace  String
+  status       ImportStatus @default(PENDING)
+  extracted    Json         @default("{}")
+  missingFields String[]    @default([])
+  error        String?
+  extractedAt  DateTime     @default(now())
+  createdAt    DateTime     @default(now())
+  @@index([sourceUrl])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String?
+  entityId  String?
+  meta      Json     @default("{}")
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+  @@index([userId])
+}

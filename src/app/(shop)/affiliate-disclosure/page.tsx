@@ -1,0 +1,4 @@
+export const metadata = { title: 'Affiliate disclosure' }
+export default function Page() {
+  return (<article className="mx-auto max-w-2xl px-4 py-14 sm:px-6"><h1 className="font-display text-4xl">Affiliate disclosure</h1><div className="mt-6 space-y-4 leading-relaxed text-ink/90"><p>Pickora participates in affiliate programs. When you click a Buy button and make a qualifying purchase, we may earn a commission from the marketplace. It costs you nothing extra.</p><p>Prices, discounts and availability are controlled by the marketplace and can change at any time. We only show a discount when we have verified both prices, and we show the date they were last checked.</p><p>Outbound clicks are tracked so we can understand which products people like. A click is not a confirmed sale.</p></div></article>)
+}
